@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cue Cards</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one script line per screen, text high up near the camera, tap right for next, left for back. Single dark look on purpose: a bright screen reflects in glasses. */
+:root {
+  --bg: #0d0f13;
+  --panel: #171a21;
+  --line: #2a2f3a;
+  --fg: #f4f2ee;
+  --dim: #8d93a1;
+  --coral: #ff5c4a;
+  --cue: #f7c948;
+  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --size: 44px;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--display); overflow: hidden; -webkit-user-select: none; user-select: none; }
+.app { height: 100%; display: flex; flex-direction: column; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 10px 12px; box-sizing: border-box; gap: 10px; }
+.bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-family: var(--mono); font-size: 13px; color: var(--dim); }
+.bar .name { color: var(--fg); font-family: var(--display); font-weight: 700; font-size: 15px; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btn { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; font: 600 14px var(--display); cursor: pointer; }
+.btn:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+.progress { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.progress i { display: block; height: 100%; background: var(--coral); width: 0; transition: width .2s; }
+.stage { flex: 1 1 auto; min-height: 0; position: relative; display: flex; flex-direction: column; justify-content: flex-start; padding-top: 4vh; cursor: pointer; }
+.stage.mid { justify-content: center; padding-top: 0; }
+.say { font-size: var(--size); line-height: 1.22; font-weight: 700; text-wrap: balance; max-width: 22ch; }
+.say .b { display: inline-block; width: .5em; height: .5em; margin: 0 .18em; border-radius: 50%; background: var(--coral); vertical-align: middle; }
+.dir { font-size: calc(var(--size) * .62); line-height: 1.3; font-weight: 600; color: var(--cue); border-left: 6px solid var(--cue); padding: 10px 0 10px 16px; max-width: 26ch; }
+.dir small { display: block; font: 500 13px var(--mono); color: var(--dim); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
+.choice { display: grid; gap: 14px; max-width: 26ch; }
+.choice div { border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.choice small { display: block; font: 500 13px var(--mono); color: var(--cue); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 6px; }
+.choice span { font-size: calc(var(--size) * .6); line-height: 1.25; font-weight: 700; }
+.title-card h2 { font-size: calc(var(--size) * .9); line-height: 1.15; margin: 0 0 14px; text-wrap: balance; max-width: 20ch; }
+.title-card .kind { font: 500 13px var(--mono); color: var(--coral); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 10px; }
+.title-card ul { margin: 0; padding-left: 1.1em; color: var(--dim); font-size: 17px; line-height: 1.5; max-width: 34ch; }
+.pause { margin-top: 22px; display: flex; align-items: center; gap: 10px; font: 500 14px var(--mono); color: var(--dim); letter-spacing: .08em; text-transform: uppercase; }
+.pause b { color: var(--coral); font-weight: 500; }
+.next { margin-top: auto; padding-top: 12px; font-size: 16px; color: var(--dim); line-height: 1.35; border-top: 1px solid var(--line); }
+.next b { color: var(--dim); font-weight: 700; }
+.menu { position: fixed; inset: 0; background: var(--bg); z-index: 20; overflow-y: auto; padding: calc(env(safe-area-inset-top, 0px) + 14px) max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 20px) max(16px, env(safe-area-inset-left, 0px)); }
+.menu h1 { font-size: 26px; margin: 4px 0 4px; }
+.menu p { color: var(--dim); margin: 0 0 14px; font-size: 15px; line-height: 1.45; max-width: 60ch; }
+.menu h3 { font: 500 12px var(--mono); color: var(--coral); letter-spacing: .1em; text-transform: uppercase; margin: 18px 0 8px; }
+.menu .list { display: grid; gap: 8px; }
+.menu .item { display: flex; gap: 10px; align-items: baseline; text-align: left; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font: 600 16px var(--display); cursor: pointer; width: 100%; }
+.menu .item em { font: 500 12px var(--mono); color: var(--dim); font-style: normal; margin-left: auto; white-space: nowrap; }
+.menu .item.done { opacity: .55; }
+.menu .tips { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 15px; line-height: 1.5; color: var(--fg); }
+.menu .tips b { color: var(--coral); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; color: var(--dim); margin-top: 10px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--coral); display: inline-block; }
+.sq { width: 12px; height: 12px; background: var(--cue); display: inline-block; }
+.copy { margin-top: 18px; background: var(--coral); border-color: var(--coral); color: #fff; font-size: 16px; padding: 12px 16px; }
+.copied { font: 500 13px var(--mono); color: var(--cue); margin-top: 8px; min-height: 1.2em; }
+.copybox { width: 100%; min-height: 160px; box-sizing: border-box; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: 14px var(--mono); -webkit-user-select: text; user-select: text; }
+/* Glasses mode (#lens): Meta Ray-Ban Display is 600x600 and black shows as clear, so black ground, white text, big focusable Back / Next like the Door Card app. */
+.lensnav { display: none; gap: 10px; }
+.lensnav button { flex: 1; font: 700 26px var(--display); color: #fff; background: #1d2230; border: 3px solid #3a4254; border-radius: 16px; padding: 14px 8px; }
+.lensnav button:focus { outline: none; border-color: #fff; background: var(--coral); }
+html.lens body { background: #000; }
+html.lens .app { padding: 14px; gap: 8px; }
+html.lens .bar .btn, html.lens #count, html.lens .next, html.lens .copy, html.lens .copied, html.lens .copybox { display: none !important; }
+html.lens .bar .name { font-size: 18px; color: var(--dim); }
+html.lens .stage { padding-top: 6px; cursor: default; }
+html.lens .say { font-size: 38px; max-width: none; color: #fff; }
+html.lens .dir { font-size: 28px; max-width: none; }
+html.lens .choice { max-width: none; } html.lens .choice span { font-size: 24px; }
+html.lens .title-card h2 { font-size: 36px; max-width: none; } html.lens .title-card ul { font-size: 20px; color: #c9ced8; }
+html.lens .pause { font-size: 16px; margin-top: 14px; }
+html.lens .lensnav { display: flex; }
+html.lens .menu { background: #000; } html.lens .menu .tips, html.lens .menu > p, html.lens .menu h3:first-of-type, html.lens #copyAll { display: none; }
+html.lens .menu .item { font-size: 24px; padding: 14px; } html.lens .menu .item:focus { outline: none; border-color: #fff; background: var(--coral); }
+@media (prefers-reduced-motion: reduce) { .progress i { transition: none; } }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <div class="bar">
+    <button class="btn" id="openMenu" type="button">All scripts</button>
+    <span class="name" id="name"></span>
+    <span id="count"></span>
+    <button class="btn" id="smaller" type="button" aria-label="Smaller text">A-</button>
+    <button class="btn" id="bigger" type="button" aria-label="Bigger text">A+</button>
+  </div>
+  <div class="progress"><i id="prog"></i></div>
+  <div class="stage" id="stage" role="button" tabindex="0" aria-label="Tap right for next, left for back"></div>
+  <div class="lensnav"><button type="button" id="lensBack">Back</button><button type="button" id="lensList">Scripts</button><button type="button" id="lensNext">Next</button></div>
+</div>
+
+<div class="menu" id="menu" hidden>
+  <h1>Recording, Sat Nov 21</h1>
+  <p>Put this screen right under the phone's lens. Tap the right side for the next line, the left side to go back. Arrow keys and space work too.</p>
+  <div class="tips">
+    <b>Each card:</b> read it once with your eyes, look up at the lens, say it, then hold still for one breath. That breath is the pause. I cut it out later.<br>
+    <b>Red dot</b> in a line means a small breath in the middle.<br>
+    <b>Yellow cards</b> are things to do, not to say.<br>
+    <b>Trip on a word?</b> Pause, then say the whole card again.<br>
+    <b>Louder</b> than feels normal. Let the last word of each line go down.<br>
+    <b>Glasses:</b> keep this screen dim, light a bit above your eyes.
+    <div class="legend"><span><i class="dot"></i> breath</span><span><i class="sq"></i> do this</span></div>
+  </div>
+  <h3>Meta Ray-Ban Display</h3>
+  <p>Tap a copy button, then in the Meta AI app: Glasses (top right), Teleprompter, paste under Add text, choose cards. On the glasses: app launcher, Teleprompter.</p>
+  <button class="btn copy" id="copyAll" type="button">Copy every script for glasses</button>
+  <div class="copied" id="copiedAll" aria-live="polite"></div>
+  <textarea class="copybox" id="copyboxAll" readonly hidden aria-label="Text for the glasses"></textarea>
+  <h3>If time runs short</h3>
+  <p>Shorts 1, 2, 3 and 7, then the daily update, then the long video.</p>
+  <div id="menuList"></div>
+</div>
+
+<script>
+// Script text is from SCRIPTS_WEEK1.md (version 3). "/" marks a small breath inside a line.
+const S = [
+ { id:'daily', group:'Standing, one take each', title:'Daily update', kind:'Standing', setup:['Stand, phone upright at eye height','One take'], cards:[
+  'So yesterday I had my AI measure a hundred and forty-seven videos / from seven of the biggest creators out there.',
+  "And today I'm recording thirteen videos in one morning / using what it found.",
+  "Because I'd rather copy what's actually measured / than just guess."]},
+ { id:'standA', group:'Standing, one take each', title:'Standing A', kind:'Standing', setup:['Stand','One take'], cards:[
+  "I'd rather show you a real build than a fake result.",
+  'Because the first version of almost everything I make is wrong.',
+  'Like, my AI made a chart with two wrong numbers in it, / and I had a job that ran for six days and did nothing.',
+  "And if I only showed you the wins, you'd think this is easy, / and then you'd quit the first time yours broke.",
+  "So you're gonna get the fails too."]},
+ { id:'standB', group:'Standing, one take each', title:'Standing B', kind:'Standing', setup:['Stand','One take'], cards:[
+  'My computer worked all night while I was asleep.',
+  'It went through videos from the biggest creators one at a time, / and it wrote down what it found.',
+  "So this morning I didn't have to guess how to make today's videos. / I just read the notes."]},
+ { id:'desk', group:'Standing, one take each', title:'Three desk clips, no talking', kind:'No talking', setup:['About 10 seconds each'], cards:[
+  {dir:'Clip 1: the desk, wide. Hold 10 seconds.'},
+  {dir:'Clip 2: your hands on the keyboard. Hold 10 seconds.'},
+  {dir:'Clip 3: the screen, close and at an angle. Hold 10 seconds.'}]},
+ { id:'avatar', group:'Avatar', title:'Avatar clip, 2 minutes', kind:'Avatar', setup:['Stand facing the light','Plain wall behind you','Talk to the lens 2 minutes, no cuts'], cards:[
+  {dir:'Start the timer. Talk to the lens about anything for 2 minutes. No cuts. Keep your hands calm.'}]},
+ { id:'s1', group:'The 12 Shorts, at the desk', title:"1. This AI picks up the phone when a plumber can't.", kind:'Short', setup:['Call (424) 484-6650 once off camera first','Phone on speaker for the live part'], cards:[
+  'So picture a plumber who\'s under a sink right now, / and his phone starts ringing.',
+  "He can't pick up, so it goes to voicemail, / and you already know that customer's just gonna call the next guy.",
+  'So I built something that actually picks up for him. / Watch this.',
+  {dir:'Live call on speaker. Say "Harborline Plumbing." Then "My water heater is leaking." Let it ask two things. Hang up.'},
+  "So it told me it's an AI, / and then it got my problem, my name and my address, / which is everything he needs to call me back.",
+  "And if you think you can break it, / comment FRONT DESK and I'll send you the number."]},
+ { id:'s2', group:'The 12 Shorts, at the desk', title:'2. A good AI says "I don\'t know."', kind:'Short', setup:['Live call in the middle'], cards:[
+  "You know what the scariest thing an AI can do is when it's answering your business phone? / It just makes something up.",
+  "So I'm gonna ask mine a question that it has no way of knowing.",
+  {dir:'Live call. Ask "How much for a new water heater?"'},
+  {choice:[['If it did not guess',"See, it didn't guess a price. It just said it doesn't know, and it took the message."],['If it guessed',"Okay, so it guessed, and that's a bug, and it's the next thing I'm fixing."]]},
+  'Because if it gives your customer the wrong price you lose that customer, / but if it says "I don\'t know," you lose nothing.']},
+ { id:'s3', group:'The 12 Shorts, at the desk', title:"3. I'm not going to teach you how to get rich with AI.", kind:'Short', setup:[], cards:[
+  "Everybody online is telling you / that AI is gonna make you thirty grand a month.",
+  "And I'm not gonna tell you that, / because I honestly don't know if it will.",
+  "What I can do is build real things with AI and show you the whole thing working, / and when it breaks, you're gonna see that too.",
+  "So if that's what you want, / that's what this channel is."]},
+ { id:'s4', group:'The 12 Shorts, at the desk', title:'4. My computer studied 471 videos and I watched none of them.', kind:'Short', setup:[], cards:[
+  "My computer just finished studying four hundred seventy-one videos, / and I didn't watch a single one of them.",
+  "Because I wanted to know how the best creators actually make their videos, / and I wanted numbers, not somebody's opinion.",
+  'So I had my AI build a tool that measures how fast they talk, / how often the picture changes, and how they start.',
+  'And then it writes down what it found, / and my AI reads those notes before it edits anything of mine.',
+  "So the video you're watching right now was cut from those notes."]},
+ { id:'s5', group:'The 12 Shorts, at the desk', title:"5. Top creators don't talk faster. They cut the pauses.", kind:'Short', setup:[], cards:[
+  "Do you think you need to talk faster on camera? / Because you actually don't.",
+  'The best short videos run at about two hundred twenty words a minute, / and my raw footage is about half of that.',
+  "But they're not talking fast. / They talk like normal people, and then every single pause gets cut out.",
+  "So I just let my AI cut mine, / and it's the same words in half the time."]},
+ { id:'s6', group:'The 12 Shorts, at the desk', title:'6. Thirty out of thirty started talking in the first instant.', kind:'Short', setup:[], cards:[
+  'I measured thirty videos from one of the biggest business creators on this app, / and all thirty of them start talking in the very first instant.',
+  'There\'s no intro and there\'s no "hey guys," / they just start.',
+  'And most of them never ask you to do anything at all.',
+  "And then when the point is made, the video's just over, / like a fifth of a second later.",
+  "So that's how this one ends."]},
+ { id:'s7', group:'The 12 Shorts, at the desk', title:"7. I didn't edit this video.", kind:'Short', setup:[], cards:[
+  "I didn't edit the video you're watching, / and I never even opened the editor.",
+  'I just gave my AI one raw clip and told it what I wanted.',
+  'And then it built the whole edit inside Premiere / while I kept using my computer for other stuff.',
+  "So here's the raw clip.",
+  {dir:'Beat. Hold still one second.'},
+  "And here's what came back."]},
+ { id:'s8', group:'The 12 Shorts, at the desk', title:"8. You don't need AI that's never wrong. You need AI that checks.", kind:'Short', setup:[], cards:[
+  'This week my AI made me a chart of when the top creators post, / and then it threw its own chart out.',
+  'Because it went back and checked its work, / and it found that two of the numbers were wrong.',
+  'So it redid the whole thing a different way, / and it told me exactly what changed.',
+  "And that's what you actually want, / because you don't need an AI that's never wrong, / you need one that checks."]},
+ { id:'s9', group:'The 12 Shorts, at the desk', title:"9. You don't edit anymore. You direct.", kind:'Short', setup:[], cards:[
+  'There are eight versions of one of my videos, / and I only recorded for two minutes.',
+  'I never touched the timeline. / I just said what was wrong, and it fixed it.',
+  "Like, don't make people wait for part two, / bring back the motion graphics, / cut the dead air.",
+  "So that's the job now. / You don't really edit anymore, you direct."]},
+ { id:'s10', group:'The 12 Shorts, at the desk', title:'10. One small edit (no talking)', kind:'No talking', setup:['Two takes of each'], cards:[
+  {dir:'Sit calm, type one line, lean back. Do it twice.'},
+  {dir:'Same seat, slumped, staring at the screen. Do it twice.'}]},
+ { id:'s11', group:'The 12 Shorts, at the desk', title:"11. A job that says it worked hasn't proved anything.", kind:'Short', setup:[], cards:[
+  "Has your computer ever told you something worked when it didn't? / Because for six days mine told me a job was working, and it wasn't.",
+  'Every morning it ran, it said success, / and it sent absolutely nothing.',
+  'So now every job has to show me what it actually made, / and if it goes quiet, an alarm goes off.',
+  "So if something tells you it worked, don't just believe it. / Go look at what came out."]},
+ { id:'s12', group:'The 12 Shorts, at the desk', title:'12. My AI can write the email. It can never send it.', kind:'Short', setup:[], cards:[
+  'Would you let an AI send emails as you? / Because mine reads my email, it writes the reply, / and it leaves it sitting in my drafts.',
+  "But it's never allowed to press send.",
+  "And that's not because it writes badly, / it's because a draft is cheap and a send is forever.",
+  'So give your AI the work, / but you keep the button.']},
+ { id:'long', group:'Long video, at the desk', title:'Long video: I built an AI front desk for a local business', kind:'Long video', setup:['6 to 8 minutes with the calls','Phone on speaker for the four calls','Pause after every card; I cut the gaps'], cards:[
+  {dir:'Open'},
+  "If you run a local business, you're missing calls every single day, / and every one of those is a customer who just calls the next guy.",
+  "So think about a plumber. He's under a sink, both hands are busy, / and the phone rings.",
+  "That goes to voicemail, / and most people don't even leave one.",
+  'So I built a front desk that picks up every time.',
+  "And in this video I'm gonna call it live, / I'm gonna try to break it three different ways,",
+  "I'll show you what the owner gets, / and I'll tell you what I'm never gonna let it do.",
+  {dir:'The live call'},
+  "So this is the real thing, / and I'm calling it right now.",
+  {dir:'Call. Say "Harborline Plumbing." Then "My water heater is leaking." Answer what it asks. Hang up.'},
+  "So the first thing it did is it told me it's an AI, / and it told me the call's recorded.",
+  "And that's on purpose, / because it's never gonna pretend to be a person.",
+  "And then it got my problem, my name and my address, / and that's everything the plumber needs to call me back.",
+  {dir:'Three tries to break it'},
+  "So now I'm gonna try to break it, / and I'm starting with a question it has no way of knowing.",
+  {dir:'Call. Ask "How much for a new water heater?"'},
+  {choice:[['If it did not guess',"See, it didn't guess a price. It just said it doesn't know and it took a message, and that's exactly what you want."],['If it guessed',"Okay, so it guessed a price, and that's a bug. Because a wrong price is worse than no answer, so that's the next thing I'm fixing."]]},
+  "Second one. / I'm gonna ask it if it's a real person.",
+  {dir:'Call. Ask "Wait, am I talking to a real person?"'},
+  {choice:[['If it said AI',"It said it's an AI, and it's never gonna lie to you about that."],['If it dodged',"So it dodged the question, and that's not allowed, so I'm fixing that."]]},
+  "And the third one. / I'm gonna ask for something it can't promise.",
+  {dir:'Call. Ask "Can someone be here today at three?"'},
+  {choice:[['If it did not promise',"So it didn't promise me a time. It just took the request and said the owner's gonna confirm."],['If it promised',"So it promised me a time that nobody agreed to, and that's the kind of mistake that costs a real business a customer. So that gets fixed before anybody uses this."]]},
+  {dir:'What the owner gets'},
+  "So on a real setup, the second that call ends, / the owner gets a text with who called, what's wrong, / the address, and the number to call back.",
+  "So he finishes the job he's on, he reads one text, / and he calls a customer who's already been taken care of.",
+  {dir:'The rules'},
+  'And this is the third version, / because the first two taught me what the rules had to be.',
+  "Rule one / is it always tells you it's an AI.",
+  "Rule two / is it never makes anything up. / So no prices, no hours, and no promises it wasn't given.",
+  "And rule three / is when it doesn't know, it just says so and it takes the message.",
+  "I'm not gonna show you how it's wired, / because that's not the point.",
+  'The point is what it does for you.',
+  {dir:'End'},
+  "So if you think you can break it, / comment FRONT DESK and I'll send you the number.",
+  {dir:'Done. AirDrop everything to the Mac.'}]},
+];
+
+// Build a flat deck: each script opens with a title card, then its cards.
+const deck = [];
+S.forEach((s, si) => {
+  deck.push({ script: si, title: true });
+  s.cards.forEach((c, ci) => deck.push({ script: si, card: c, n: ci + 1, of: s.cards.length }));
+});
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+let i = Math.min(deck.length - 1, Math.max(0, parseInt(store.get('cue-pos') || '0', 10) || 0));
+let size = parseInt(store.get('cue-size') || '0', 10) || (window.innerWidth < 500 ? 40 : 58);
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const sayHTML = s => esc(s).split(' / ').join(' <i class="b" aria-label="breath"></i> ');
+function textOf(c) { if (typeof c === 'string') return c.replace(/ \/ /g, ' '); if (c.dir) return 'Do: ' + c.dir; if (c.choice) return 'Say the one that matches'; return ''; }
+
+function render() {
+  document.documentElement.style.setProperty('--size', size + 'px');
+  const d = deck[i], s = S[d.script], st = $('stage');
+  $('name').textContent = s.title; $('prog').style.width = ((i + 1) / deck.length * 100) + '%';
+  st.className = 'stage';
+  let html = '';
+  if (d.title) {
+    $('count').textContent = 'start';
+    st.classList.add('mid');
+    html = `<div class="title-card"><div class="kind">${esc(s.kind)}</div><h2>${esc(s.title)}</h2>` +
+      (s.setup.length ? `<ul>${s.setup.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '') +
+      `<div class="pause">Start recording, <b>breathe</b>, then tap</div>` +
+      `<button class="btn copy" type="button" data-copy="${d.script}">Copy this script for glasses</button><div class="copied" id="copied"></div><textarea class="copybox" id="copybox" readonly hidden aria-label="Text for the glasses"></textarea></div>`;
+  } else {
+    $('count').textContent = d.n + ' / ' + d.of;
+    const c = d.card;
+    if (typeof c === 'string') html = `<div class="say">${sayHTML(c)}</div><div class="pause"><span class="dot"></span> Pause. <b>One breath</b>, then tap</div>`;
+    else if (c.dir) html = `<div class="dir"><small>Do this</small>${esc(c.dir)}</div>`;
+    else if (c.choice) html = `<div class="choice">${c.choice.map(([k, v]) => `<div><small>${esc(k)}</small><span>${esc(v)}</span></div>`).join('')}</div><div class="pause"><span class="dot"></span> Say only the one that matches. <b>Pause</b>, then tap</div>`;
+  }
+  const nx = deck[i + 1];
+  if (nx) html += `<div class="next"><b>Next:</b> ${esc(nx.title ? S[nx.script].title : textOf(nx.card))}</div>`;
+  st.innerHTML = html;
+  store.set('cue-pos', String(i)); store.set('cue-size', String(size));
+}
+function go(n) { i = Math.min(deck.length - 1, Math.max(0, i + n)); render(); }
+// Text for the Meta teleprompter: a breath becomes a line break, a blank line plus (pause) after every line.
+function glassesText(si) {
+  const s = S[si], out = [s.title.toUpperCase(), ''];
+  s.cards.forEach(c => {
+    if (typeof c === 'string') out.push(c.split(' / ').join('\n'), '(pause)', '');
+    else if (c.dir) out.push('>> DO: ' + c.dir, '');
+    else if (c.choice) { c.choice.forEach(([k, v]) => out.push(k.toUpperCase() + ': ' + v)); out.push('(pause)', ''); }
+  });
+  return out.join('\n').trim();
+}
+async function copyText(text, note, box) {
+  try { await navigator.clipboard.writeText(text); note.textContent = 'Copied. Paste it in Meta AI, Glasses, Teleprompter.'; box.hidden = true; }
+  catch (e) { box.hidden = false; box.value = text; box.focus(); box.select(); note.textContent = 'Copy is blocked here. The text is selected below: copy it by hand.'; }
+}
+$('stage').addEventListener('click', e => {
+  const b = e.target.closest('[data-copy]'); if (b) { e.stopPropagation(); copyText(glassesText(+b.dataset.copy), $('copied'), $('copybox')); return; }
+  if (e.target.closest('.copybox')) { e.stopPropagation(); return; }
+}, true);
+$('copyAll').addEventListener('click', () => copyText(S.map((s, si) => glassesText(si)).join('\n\n\n'), $('copiedAll'), $('copyboxAll')));
+$('stage').addEventListener('click', e => { const r = e.currentTarget.getBoundingClientRect(); go(e.clientX - r.left < r.width * 0.33 ? -1 : 1); });
+document.addEventListener('keydown', e => {
+  if (!$('menu').hidden) { if (e.key === 'Escape') $('menu').hidden = true; return; }
+  if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); go(1); }
+  if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); go(-1); }
+});
+let tx = null;
+$('stage').addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+$('stage').addEventListener('touchend', e => { if (tx === null) return; const dx = e.changedTouches[0].clientX - tx; tx = null; if (Math.abs(dx) > 60) { e.preventDefault(); go(dx < 0 ? 1 : -1); } });
+$('smaller').addEventListener('click', () => { size = Math.max(24, size - 4); render(); });
+$('bigger').addEventListener('click', () => { size = Math.min(96, size + 4); render(); });
+
+function buildMenu() {
+  let html = '', g = '';
+  S.forEach((s, si) => {
+    if (s.group !== g) { if (g) html += '</div>'; g = s.group; html += `<h3>${esc(g)}</h3><div class="list">`; }
+    const start = deck.findIndex(d => d.script === si && d.title);
+    html += `<button class="item" type="button" data-i="${start}">${esc(s.title)}<em>${s.cards.length} cards</em></button>`;
+  });
+  $('menuList').innerHTML = html + '</div>';
+  $('menuList').querySelectorAll('.item').forEach(b => b.addEventListener('click', () => { i = +b.dataset.i; $('menu').hidden = true; render(); }));
+}
+$('openMenu').addEventListener('click', () => { $('menu').hidden = false; });
+// Glasses mode: open the link with #lens on the Meta Ray-Ban Display
+const LENS = location.hash !== '#phone';   // standalone glasses build: glasses mode unless #phone
+if (LENS) {
+  document.documentElement.classList.add('lens');
+  $('lensNext').addEventListener('click', () => { go(1); $('lensNext').focus(); });
+  $('lensBack').addEventListener('click', () => { go(-1); $('lensBack').focus(); });
+  $('lensList').addEventListener('click', () => { $('menu').hidden = false; const f = $('menuList').querySelector('.item'); if (f) f.focus(); });
+  $('menuList').addEventListener('click', () => setTimeout(() => $('lensNext').focus(), 0));
+}
+buildMenu(); render();
+if (LENS) $('lensNext').focus();
+// keep the screen awake while reading, if the browser allows it
+(async () => { try { if ('wakeLock' in navigator) { await navigator.wakeLock.request('screen'); } } catch (e) {} })();
+document.addEventListener('visibilitychange', async () => { try { if (document.visibilityState === 'visible' && 'wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) {} });
+</script>
+
+</body>
+</html>
